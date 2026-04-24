@@ -1,0 +1,9 @@
+{
+  "name": "google-playwright-search",
+  "version": "1.0.0",
+  "description": "Google search plugin for Claude Code using Playwright MCP",
+  "type": "module",
+  "dependencies": {
+    "xlsx": "^0.18.5"
+  }
+}

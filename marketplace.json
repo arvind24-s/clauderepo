@@ -1,0 +1,200 @@
+{
+  "schema_version": "1.0",
+  "id": "google-playwright-search",
+  "name": "Google Playwright Search",
+  "tagline": "Search Google, validate SEO, and generate PDF reports — all in one interactive plugin",
+  "description": "An end-to-end search intelligence plugin for Claude Code. Performs Google searches using a headless Playwright browser, optionally reads URLs from .txt or .xlsx files, validates and ranks results across 14 SEO signals, and produces professional PDF reports. Fully interactive — prompts the user at each decision point.",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": {
+    "name": "Arvind Sampath",
+    "email": "sarvind2679@gmail.com"
+  },
+  "keywords": [
+    "google-search",
+    "playwright",
+    "seo",
+    "pdf-report",
+    "web-scraping",
+    "browser-automation",
+    "search-intelligence",
+    "seo-audit"
+  ],
+  "categories": [
+    "search",
+    "seo",
+    "reporting",
+    "browser-automation"
+  ],
+  "compatibility": {
+    "claude_code_min_version": "1.0.0",
+    "platforms": ["win32", "darwin", "linux"]
+  },
+  "requirements": {
+    "mcp_servers": [
+      {
+        "id": "playwright",
+        "package": "@playwright/mcp",
+        "version": "latest",
+        "description": "Headless browser automation for Google search and URL inspection"
+      }
+    ],
+    "runtime": {
+      "node": ">=18.0.0",
+      "python": ">=3.8"
+    },
+    "python_packages": [
+      {
+        "name": "reportlab",
+        "version": ">=3.6.0",
+        "purpose": "PDF report generation"
+      }
+    ],
+    "npm_packages": [
+      {
+        "name": "xlsx",
+        "version": "^0.18.5",
+        "purpose": "Parse .xlsx files for URL extraction"
+      }
+    ]
+  },
+  "installation": {
+    "steps": [
+      "Clone or download this plugin directory",
+      "Run: npm install (installs xlsx for Excel URL parsing)",
+      "Run: pip install reportlab (for PDF report generation)",
+      "Load plugin: claude --plugin-dir ./google-playwright-search-plugin"
+    ],
+    "quick_start": "claude --plugin-dir ./google-playwright-search-plugin"
+  },
+  "components": {
+    "skills": [
+      {
+        "id": "google-search",
+        "name": "Google Search",
+        "description": "Searches Google using Playwright MCP or reads URLs from .txt/.xlsx files. Interactive — offers three modes: use file URLs, search Google, or both.",
+        "trigger": "User asks to search Google, look something up, or research a topic",
+        "invocation": "/google-playwright-search:google-search <query>"
+      }
+    ],
+    "agents": [
+      {
+        "id": "seo-validator",
+        "name": "SEO Validator",
+        "description": "Visits each search result URL via Playwright and scores it across 14 SEO signals (title, meta description, H1, HTTPS, structured data, Open Graph, image alt, word count, canonical, H2, viewport, page load). Returns a ranked report with per-signal breakdowns.",
+        "invoked_by": "google-search skill (after results are collected)"
+      },
+      {
+        "id": "seo-report",
+        "name": "SEO PDF Report",
+        "description": "Generates a professional, print-ready PDF report for top 10 results. Supports two modes: 'full' (with SEO scores) and 'summary' (raw results only). Includes cover page, executive summary, results table, per-result detail, key insights, and methodology.",
+        "invoked_by": "seo-validator agent or google-search skill",
+        "output": "seo-report-<query>-<YYYY-MM-DD>.pdf"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "SessionStart",
+        "script": "hooks/scan-url-files.js",
+        "description": "Scans the working directory for .txt and .xlsx files containing URLs. Outputs a JSON summary so Claude can offer to use those URLs instead of searching Google."
+      },
+      {
+        "event": "Stop",
+        "script": "hooks/close-browser.js",
+        "description": "Kills any lingering Playwright/Chromium browser processes when the Claude Code session ends. Cross-platform: uses taskkill on Windows, pkill on macOS/Linux."
+      }
+    ],
+    "mcp_servers": [
+      {
+        "id": "playwright",
+        "config_file": ".mcp.json",
+        "description": "Playwright MCP server for headless browser automation — used for Google search and per-URL SEO inspection."
+      }
+    ]
+  },
+  "user_flow": {
+    "steps": [
+      {
+        "step": 1,
+        "name": "Session Start Hook",
+        "description": "Automatically scans working directory for .txt/.xlsx URL files and reports findings to Claude"
+      },
+      {
+        "step": 2,
+        "name": "Source Selection (interactive)",
+        "description": "If URL files are found, user chooses: [A] use file URLs, [B] search Google, or [C] both"
+      },
+      {
+        "step": 3,
+        "name": "Search / URL Visit",
+        "description": "Playwright navigates to Google Search or visits each provided URL and extracts top 10 results"
+      },
+      {
+        "step": 4,
+        "name": "SEO Validation (interactive)",
+        "description": "User is asked whether to validate results by SEO quality. If yes, seo-validator agent visits each URL and scores 14 signals"
+      },
+      {
+        "step": 5,
+        "name": "PDF Report (interactive)",
+        "description": "User is asked whether to generate a PDF report. Works with or without SEO scores. Saves seo-report-<query>-<date>.pdf"
+      },
+      {
+        "step": 6,
+        "name": "Stop Hook",
+        "description": "Browser processes are automatically closed when the session ends"
+      }
+    ]
+  },
+  "seo_signals": [
+    { "signal": "Title Tag",          "max_score": 8,  "description": "Present and 50-60 characters" },
+    { "signal": "Meta Description",   "max_score": 8,  "description": "Present and 140-160 characters" },
+    { "signal": "H1 Tag",             "max_score": 8,  "description": "Exactly one H1 present" },
+    { "signal": "HTTPS",              "max_score": 10, "description": "Secure URL" },
+    { "signal": "Mobile Viewport",    "max_score": 7,  "description": "Viewport meta tag present" },
+    { "signal": "Structured Data",    "max_score": 8,  "description": "At least one JSON-LD schema block" },
+    { "signal": "Open Graph Tags",    "max_score": 5,  "description": "og: meta tags present" },
+    { "signal": "Image Alt Coverage", "max_score": 7,  "description": "All images have alt attributes" },
+    { "signal": "Word Count",         "max_score": 10, "description": "600+ words = full score" },
+    { "signal": "Canonical Tag",      "max_score": 5,  "description": "rel=canonical link present" },
+    { "signal": "H2 Subheadings",     "max_score": 5,  "description": "2 or more H2 tags" },
+    { "signal": "Page Loads",         "max_score": 5,  "description": "No navigation error" },
+    { "signal": "Twitter Card",       "max_score": 4,  "description": "twitter: meta tags present" },
+    { "signal": "Internal Links",     "max_score": 5,  "description": "Has internal navigation links" }
+  ],
+  "pdf_report_sections": [
+    "Cover Page",
+    "Executive Summary",
+    "Score Leaderboard with A-F Grades (full mode only)",
+    "Signal Heatmap — pass/partial/fail per result (full mode only)",
+    "Per-Result Detailed Breakdown",
+    "Top 5 SEO Improvement Recommendations (full mode only)",
+    "Key Insights",
+    "Methodology"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arvind24-s/clauderepo.git",
+    "homepage": "https://github.com/arvind24-s/clauderepo",
+    "branch": "main"
+  },
+  "support": {
+    "issues": "https://github.com/arvind24-s/clauderepo/issues",
+    "source": "https://github.com/arvind24-s/clauderepo"
+  },
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-04-24",
+      "changes": [
+        "Initial release",
+        "Google Search via Playwright MCP",
+        "URL file detection hook (.txt and .xlsx)",
+        "SEO Validator agent with 14 scoring signals",
+        "PDF Report agent with full and summary modes",
+        "Browser auto-close on session Stop hook",
+        "Interactive decision prompts at every step"
+      ]
+    }
+  ]
+}

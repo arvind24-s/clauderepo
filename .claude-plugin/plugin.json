@@ -1,0 +1,6 @@
+{
+  "name": "google-playwright-search",
+  "description": "Search Google using Playwright and return structured results",
+  "version": "1.0.0",
+  "author": { "name": "Arvind Sampath" }
+}
